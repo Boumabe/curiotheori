@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CurioThéories — Jeu éducatif (100 niveaux)</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --accent:#06b6d4;
+      --muted:#94a3b8;
+      --success:#16a34a;
+      --danger:#ef4444;
+      --glass: rgba(255,255,255,0.03);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background:linear-gradient(180deg,#071025 0%, #071a2a 60%);
+      color:#e6eef6;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .app{
+      width:100%;
+      max-width:980px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      padding:20px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.7);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:14px;
+    }
+    h1{font-size:20px;margin:0;letter-spacing:0.3px}
+    .meta{font-size:13px;color:var(--muted)}
+    main{display:grid;grid-template-columns: 1fr 320px; gap:18px;}
+    .card{
+      background:var(--card);
+      padding:18px;border-radius:12px;
+      border:1px solid rgba(255,255,255,0.03);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.01);
+    }
+    .question{
+      font-size:18px;margin-bottom:10px;
+    }
+    .info{
+      font-size:13px;color:var(--muted);margin-bottom:14px;
+    }
+    .options{display:grid;gap:10px}
+    .option{
+      background:var(--glass);
+      padding:12px;border-radius:10px;
+      cursor:pointer;border:1px solid rgba(255,255,255,0.02);
+      transition: transform .08s ease, box-shadow .08s;
+      user-select:none;
+    }
+    .option:hover{transform:translateY(-3px)}
+    .option.correct{outline:2px solid rgba(22,163,74,0.12); box-shadow: 0 6px 18px rgba(16,185,129,0.06)}
+    .option.wrong{outline:2px solid rgba(239,68,68,0.08); opacity:0.9}
+    .controls{display:flex;gap:8px;align-items:center;margin-top:12px}
+    button{
+      background:var(--accent);
+      color:#021124;border:0;padding:10px 14px;border-radius:10px;font-weight:600;
+      cursor:pointer;
+    }
+    button.secondary{
+      background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted);
+    }
+    .explain{
+      margin-top:12px;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+      border-radius:10px;font-size:13px;color:var(--muted);
+    }
+    /* side */
+    .side{display:flex;flex-direction:column;gap:12px}
+    .progress{
+      height:12px;border-radius:999px;background:rgba(255,255,255,0.04);overflow:hidden;
+      border:1px solid rgba(255,255,255,0.02);
+    }
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent), #7c3aed);width:0%;}
+    .levels{display:flex;flex-wrap:wrap;gap:6px;max-height:420px;overflow:auto;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+    .lvl{
+      min-width:38px;padding:6px 8px;border-radius:8px;text-align:center;font-size:13px;color:var(--muted);
+      background:transparent;border:1px solid rgba(255,255,255,0.02);cursor:pointer;
+    }
+    .lvl.unlocked{color:#021124;background:linear-gradient(180deg,#34d399,#06b6d4);font-weight:700}
+    .lvl.current{outline:2px solid rgba(255,255,255,0.04)}
+    footer{margin-top:14px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .small{font-size:12px;color:var(--muted)}
+    @media (max-width:880px){
+      main{grid-template-columns:1fr; }
+      .side{order:-1}
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="CurioThéories">
+    <header>
+      <div>
+        <h1>CurioThéories</h1>
+        <div class="meta">100 niveaux — découvre des théories et deviens curieux !</div>
+      </div>
+      <div class="meta" id="scoreView">Niveau 1 • Score: 0</div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="question" id="question">Chargement...</div>
+        <div class="info" id="levelInfo"></div>
+        <div class="options" id="options"></div>
+
+        <div class="controls">
+          <button id="nextBtn" style="display:none">Suivant →</button>
+          <button id="skipBtn" class="secondary">Passer (débloque)</button>
+          <button id="explainToggle" class="secondary">Voir explication</button>
+        </div>
+
+        <div id="explain" class="explain" style="display:none"></div>
+      </section>
+
+      <aside class="side">
+        <div class="card">
+          <div class="small">Progression</div>
+          <div class="progress" style="margin-top:8px"><i id="progressBar"></i></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px">
+            <div class="small" id="levelStat">Niveau <strong id="curLevelNum">1</strong> / 100</div>
+            <div class="small" id="unlockedStat">Débloqués: <strong id="unlockedCount">1</strong></div>
+          </div>
+        </div>
+
+        <div class="card" style="padding-bottom:8px;">
+          <div class="small" style="margin-bottom:6px">Niveaux</div>
+          <div class="levels" id="levelsList" aria-label="Liste des niveaux"></div>
+        </div>
+
+        <div class="card" style="text-align:center">
+          <div style="font-size:13px;margin-bottom:8px">Actions rapides</div>
+          <div style="display:flex;gap:8px;justify-content:center">
+            <button id="restart" class="secondary">Recommencer</button>
+            <button id="random" class="secondary">Niveau aléatoire</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div class="small">Conçu pour éveiller la curiosité — explications courtes après chaque bonne réponse.</div>
+      <div class="small">Progression sauvegardée localement.</div>
+    </footer>
+  </div>
+
+  <script>
+    /***************
+     * DATA: concepts with one correct statement and several wrongs + short explanation
+     * We'll reuse and rotate to create 100 levels with small variations.
+     ****************/
+    const concepts = [
+      {
+        id:'pythagore',
+        title:'Théorème de Pythagore',
+        correct: 'Dans un triangle rectangle, le carré de l\'hypoténuse est égal à la somme des carrés des deux autres côtés.',
+        wrong: [
+          'Il dit que dans tout triangle, la somme des angles est 180°.',
+          'Il garantit que chaque triangle possède un cercle inscrit.',
+          'Il concerne uniquement les triangles équilatéraux.'
+        ],
+        explain: 'Pour un triangle rectangle de côtés a, b et hypoténuse c : a² + b² = c². C’est fondamental en géométrie euclidienne et utile pour calculer distances.'
+      },
+      {
+        id:'gravitation',
+        title:'Loi de la gravitation universelle',
+        correct: 'Deux masses s\'attirent avec une force proportionnelle au produit de leurs masses et inversement proportionnelle au carré de la distance.',
+        wrong: [
+          'La gravité augmente quand les objets sont plus légers.',
+          'La gravité n\'agit que sur les objets en mouvement.',
+          'La force est indépendante de la distance entre les corps.'
+        ],
+        explain: 'F = G * (m1*m2) / r². G est la constante gravitationnelle. Cela explique la chute des objets et l\'orbite des planètes.'
+      },
+      {
+        id:'evolution',
+        title:'Théorie de l\'évolution par sélection naturelle',
+        correct: 'Les organismes avec des traits avantageux ont plus de chances de survivre et de transmettre ces traits aux générations suivantes.',
+        wrong: [
+          'L\'évolution est un processus dirigé vers la perfection.',
+          'Les individus évoluent volontairement pendant leur vie pour s\'adapter.',
+          'Tous les changements génétiques sont causés par l\'environnement immédiat.'
+        ],
+        explain: 'La sélection naturelle favorise les variantes génétiques qui améliorent la reproduction. Les mutations aléatoires fournissent la variation.'
+      },
+      {
+        id:'relativite',
+        title:'Relativité restreinte (Einstein)',
+        correct: 'La vitesse de la lumière dans le vide est la même pour tous les observateurs et limite de vitesse universelle.',
+        wrong: [
+          'Le temps est le même pour tous les observateurs quel que soit leur mouvement.',
+          'La masse ne change jamais avec la vitesse.',
+          'Les lois de la physique diffèrent selon le référentiel inertiel.'
+        ],
+        explain: 'Deux postulats : lois de la physique identiques dans tous les référentiels inertiels, et c constante. Entraîne dilatation du temps et contraction des longueurs.'
+      },
+      {
+        id:'thermo',
+        title:'2ᵉ loi de la thermodynamique',
+        correct: 'L\'entropie totale d\'un système isolé tend à augmenter ou reste constante — les processus irréversibles augmentent l\'entropie.',
+        wrong: [
+          'L\'énergie se crée spontanément dans un système isolé.',
+          'L\'entropie peut diminuer de façon globale sans apport d\'énergie.',
+          'La chaleur passe spontanément du froid vers le chaud.'
+        ],
+        explain: 'L\'entropie mesure le désordre. La loi explique irréversibilité (ex. diffusion, dissipation de chaleur).'
+      },
+      {
+        id:'derivee',
+        title:'Dérivée (calcul infinitésimal)',
+        correct: 'La dérivée d\'une fonction mesure le taux de variation instantané — la pente de la tangente.',
+        wrong: [
+          'La dérivée donne la surface sous la courbe.',
+          'La dérivée d\'une fonction est toujours positive.',
+          'La dérivée est identique à l\'intégrale.'
+        ],
+        explain: 'Si f(x) change, f\'(x) = lim_{h→0} (f(x+h)-f(x))/h. Utile pour vitesse, optimisation, taux de changement.'
+      },
+      {
+        id:'prob',
+        title:'Loi des grands nombres',
+        correct: 'Avec un grand nombre d\'essais indépendants, la fréquence observée se rapproche de la probabilité théorique.',
+        wrong: [
+          'Une petite séquence de tirages garantit la moyenne sur le long terme.',
+          'La loi prédira le résultat exact du prochain essai.',
+          'Elle annule l\'incertitude pour chaque essai individuel.'
+        ],
+        explain: 'Important en statistiques : répéter une expérience stabilise les fréquences relatives vers la probabilité vraie.'
+      },
+      {
+        id:'arith',
+        title:'Théorème fondamental de l\'arithmétique',
+        correct: 'Tout entier >1 s\'écrit de manière unique (à l\'ordre près) comme produit de nombres premiers.',
+        wrong: [
+          'Les nombres premiers sont illimités mais ne servent pas à factoriser.',
+          'Certains entiers ont deux décompositions en facteurs premiers différentes.',
+          'Le théorème concerne uniquement les nombres pairs.'
+        ],
+        explain: 'C’est la base de la factorisation en nombres premiers — unique à l’ordre près — et très utile en cryptographie.'
+      },
+      {
+        id:'adn',
+        title:'Structure de l\'ADN',
+        correct: 'L\'ADN est une double hélice composée de deux chaînes de nucléotides complémentaires.',
+        wrong: [
+          'L\'ADN est composé uniquement de protéines.',
+          'L\'ADN est une seule longue chaîne sans complémentarité.',
+          'L\'ADN ne contient pas les instructions pour fabriquer des protéines.'
+        ],
+        explain: 'Base azotée A-T et C-G, double hélice découverte par Watson & Crick. L\'ADN stocke l\'information génétique.'
+      },
+      {
+        id:'maxwell',
+        title:'Électromagnétisme (Maxwell)',
+        correct: 'Les équations de Maxwell lient champs électrique et magnétique et prédisent que la lumière est une onde électromagnétique.',
+        wrong: [
+          'Maxwell a prouvé que l\'électricité et le magnétisme sont indépendants.',
+          'Les champs magnétiques n\'ont pas d\'effet sur les charges en mouvement.',
+          'La lumière est une particule uniquement, selon Maxwell.'
+        ],
+        explain: 'Les quatre équations de Maxwell décrivent la dynamique des champs et unifient électricité, magnétisme et optique.'
+      },
+      {
+        id:'rsa',
+        title:'Cryptographie RSA (idée)',
+        correct: 'RSA s\'appuie sur la difficulté de factoriser le produit de deux grands nombres premiers pour la sécurité.',
+        wrong: [
+          'RSA repose sur la discrétion des clés symétriques identiques pour tous.',
+          'La sécurité RSA est garantie même si les facteurs premiers sont publics.',
+          'RSA est invulnérable aux ordinateurs quantiques actuels.'
+        ],
+        explain: 'En RSA, une clé publique est le produit n=pq ; factoriser n révèle la clé privée. La sécurité dépend de la taille des nombres premiers.'
+      },
+      {
+        id:'algo',
+        title:'Complexité algorithmique (ordre de grandeur)',
+        correct: 'La complexité en temps (ex: O(n), O(n²)) décrit comment le temps d\'exécution augmente avec la taille d\'entrée.',
+        wrong: [
+          'Un algorithme O(n²) est toujours plus rapide qu\'un O(n).',
+          'La complexité ne concerne pas les pires cas.',
+          'O(1) signifie que le temps est nul.'
+        ],
+        explain: 'Notation Big-O décrivant bornes supérieures asymptotiques. Utile pour comparer algorithmes indépendamment des machines.'
+      }
+    ];
+
+    // Build 100 levels programmatically, rotating concepts but adding small difficulty labels.
+    const TOTAL_LEVELS = 100;
+    const levels = [];
+    for(let i=1;i<=TOTAL_LEVELS;i++){
+      const c = concepts[(i-1) % concepts.length];
+      const difficulty = Math.floor((i-1)/concepts.length)+1; // 1..9
+      // generate question text with small variety
+      const question = `Niveau ${i} — ${c.title} (niveau ${difficulty}) : Quelle affirmation est correcte ?`;
+      // create options: one correct + 3 wrong (shuffle)
+      const opts = shuffleArray([c.correct, ...pickWrong(c.wrong,3)]);
+      // explanation
+      const explanation = c.explain + (difficulty>1 ? ` (Challenge niveau ${difficulty}: pense à aller + en profondeur !)`: '');
+      levels.push({
+        level:i,
+        title:c.title,
+        question,
+        options:opts,
+        correctAnswer:c.correct,
+        explanation
+      });
+    }
+
+    /***************
+     * UTIL
+     ****************/
+    function shuffleArray(arr){
+      const a = arr.slice();
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+    function pickWrong(pool,n){
+      // if pool smaller, reuse with rotations
+      const res = [];
+      for(let i=0;i<n;i++){
+        res.push(pool[i % pool.length]);
+      }
+      return res;
+    }
+
+    /***************
+     * GAME STATE
+     ****************/
+    let currentLevel = 1;
+    let unlocked = parseInt(localStorage.getItem('ct_unlocked') || '1',10);
+    if(isNaN(unlocked) || unlocked < 1) unlocked = 1;
+    let score = parseInt(localStorage.getItem('ct_score') || '0',10) || 0;
+    const maxUnlockedKey = 'ct_unlocked';
+    const scoreKey = 'ct_score';
+
+    /***************
+     * DOM Refs
+     ****************/
+    const qEl = document.getElementById('question');
+    const infoEl = document.getElementById('levelInfo');
+    const optionsEl = document.getElementById('options');
+    const explainEl = document.getElementById('explain');
+    const nextBtn = document.getElementById('nextBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const explainToggle = document.getElementById('explainToggle');
+    const progressBar = document.getElementById('progressBar');
+    const unlockedCountEl = document.getElementById('unlockedCount');
+    const curLevelNumEl = document.getElementById('curLevelNum');
+    const scoreView = document.getElementById('scoreView');
+    const levelsList = document.getElementById('levelsList');
+    const levelStat = document.getElementById('levelStat');
+
+    /***************
+     * RENDER & LOGIC
+     ****************/
+    function renderLevel(n){
+      currentLevel = Math.max(1, Math.min(TOTAL_LEVELS, n));
+      const L = levels[currentLevel-1];
+      qEl.textContent = L.question;
+      infoEl.textContent = L.title;
+      optionsEl.innerHTML = '';
+      explainEl.style.display = 'none';
+      explainEl.textContent = '';
+      nextBtn.style.display = 'none';
+      // render options
+      L.options.forEach(opt => {
+        const div = document.createElement('div');
+        div.className = 'option';
+        div.tabIndex = 0;
+        div.textContent = opt;
+        div.addEventListener('click', ()=> handlePick(div, opt));
+        div.addEventListener('keydown', e => { if(e.key==='Enter') handlePick(div,opt) });
+        optionsEl.appendChild(div);
+      });
+      updateUI();
+    }
+
+    function handlePick(optionDiv, picked){
+      // disable further picks
+      for(const c of optionsEl.children){
+        c.style.pointerEvents = 'none';
+      }
+      const L = levels[currentLevel-1];
+      const correct = L.correctAnswer;
+      if(picked === correct){
+        optionDiv.classList.add('correct');
+        explainEl.textContent = L.explanation;
+        explainEl.style.display = 'block';
+        score += 10;
+        // unlock next level
+        if(currentLevel === unlocked && unlocked < TOTAL_LEVELS){
+          unlocked++;
+          localStorage.setItem(maxUnlockedKey, String(unlocked));
+        }
+        localStorage.setItem(scoreKey, String(score));
+        nextBtn.style.display = 'inline-block';
+      } else {
+        optionDiv.classList.add('wrong');
+        // highlight correct option
+        for(const c of optionsEl.children){
+          if(c.textContent === correct) c.classList.add('correct');
+        }
+        explainEl.textContent = 'Réponse correcte : ' + correct + '.\n\n' + levels[currentLevel-1].explanation;
+        explainEl.style.display = 'block';
+        // allow skip to unlock if not unlocked
+        nextBtn.style.display = 'inline-block';
+      }
+      updateUI();
+    }
+
+    nextBtn.addEventListener('click', ()=>{
+      if(currentLevel < TOTAL_LEVELS){
+        renderLevel(currentLevel+1);
+      } else {
+        alert('🎉 Tu as atteint le niveau 100 — bravo !');
+      }
+    });
+
+    skipBtn.addEventListener('click', ()=>{
+      if(currentLevel >= unlocked){
+        // unlock next
+        unlocked = Math.min(TOTAL_LEVELS, unlocked+1);
+        localStorage.setItem(maxUnlockedKey, String(unlocked));
+      }
+      renderLevel(currentLevel+1);
+    });
+
+    explainToggle.addEventListener('click', ()=>{
+      if(explainEl.style.display === 'none') explainEl.style.display = 'block';
+      else explainEl.style.display = 'none';
+    });
+
+    document.getElementById('restart').addEventListener('click', ()=>{
+      if(confirm('Réinitialiser progression et score ?')){
+        localStorage.removeItem(maxUnlockedKey);
+        localStorage.removeItem(scoreKey);
+        unlocked = 1; score = 0;
+        renderLevel(1);
+        populateLevels();
+      }
+    });
+
+    document.getElementById('random').addEventListener('click', ()=>{
+      const r = Math.floor(Math.random()*unlocked)+1;
+      renderLevel(r);
+    });
+
+    function updateUI(){
+      // progress bar
+      const pct = Math.round((unlocked / TOTAL_LEVELS)*100);
+      progressBar.style.width = pct + '%';
+      unlockedCountEl.textContent = unlocked;
+      curLevelNumEl.textContent = currentLevel;
+      document.getElementById('scoreView').textContent = `Niveau ${currentLevel} • Score: ${score}`;
+      levelStat.textContent = `Niveau ${currentLevel} / ${TOTAL_LEVELS}`;
+      populateLevels();
+    }
+
+    function populateLevels(){
+      levelsList.innerHTML = '';
+      for(let i=1;i<=TOTAL_LEVELS;i++){
+        const btn = document.createElement('button');
+        btn.className = 'lvl';
+        btn.textContent = i;
+        if(i <= unlocked) btn.classList.add('unlocked');
+        if(i === currentLevel) btn.classList.add('current');
+        btn.addEventListener('click', ()=> {
+          if(i <= unlocked) renderLevel(i);
+          else if(confirm('Ce niveau est verrouillé. Le débloquer ? (coûte 1 "pass")')){
+            // simple unlock mechanic via skip
+            unlocked = i;
+            localStorage.setItem(maxUnlockedKey, String(unlocked));
+            renderLevel(i);
+          }
+        })
+        levelsList.appendChild(btn);
+      }
+    }
+
+    // initial render
+    renderLevel(1);
+
+    // try restoring last unlocked and score from storage
+    (function initFromStorage(){
+      const savedUnlocked = parseInt(localStorage.getItem(maxUnlockedKey) || '1',10);
+      if(!isNaN(savedUnlocked) && savedUnlocked>=1) unlocked = Math.min(TOTAL_LEVELS, savedUnlocked);
+      const savedScore = parseInt(localStorage.getItem(scoreKey) || '0',10);
+      if(!isNaN(savedScore)) score = savedScore;
+      updateUI();
+    })();
+
+    // Accessibility: keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if(e.key === 'n' || e.key === 'ArrowRight'){ if(currentLevel < TOTAL_LEVELS) renderLevel(currentLevel+1); }
+      if(e.key === 'p' || e.key === 'ArrowLeft'){ if(currentLevel > 1) renderLevel(currentLevel-1); }
+    });
+  </script>
+</body>
+</html>
